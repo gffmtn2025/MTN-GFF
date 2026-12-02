@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maintenance GFF - แจ้งซ่อมออนไลน์</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: linear-gradient(135deg, #f0fdf4 0%, #e2e8f0 100%); margin: 0; padding: 20px; color: #1e293b; min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+        .top-nav { width: 100%; max-width: 550px; margin-bottom: 15px; display: flex; justify-content: space-between; }
+        .back-btn { display: inline-flex; align-items: center; color: #15803d; text-decoration: none; font-weight: 600; font-size: 14px; background: #fff; padding: 8px 16px; border-radius: 20px; border: 1px solid #bbf7d0; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; }
+        .form-card { max-width: 550px; width: 100%; background: #fff; padding: 35px 30px; border-radius: 24px; box-shadow: 0 15px 35px rgba(15, 23, 42, 0.08); border: 2px solid #bbf7d0; }
+        .form-title { text-align: center; font-size: 20px; font-weight: bold; color: #166534; margin-bottom: 25px; border-bottom: 2px dashed #e2e8f0; padding-bottom: 10px; }
+        .form-group { margin-bottom: 18px; text-align: left; }
+        label { display: block; font-weight: 600; color: #334155; margin-bottom: 6px; font-size: 14px; }
+        select, input, textarea { width: 100%; padding: 12px 16px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 14px; background: #f8fafc; outline: none; }
+        select:focus, input:focus, textarea:focus { border-color: #22c55e; background: #fff; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15); }
+        .preview-box { margin-top: 8px; }
+        .preview-box img { max-width: 180px; max-height: 140px; border-radius: 10px; border: 1px solid #cbd5e1; object-fit: cover; }
+        .submit-btn { width: 100%; background: linear-gradient(135deg, #22c55e, #16a34a); color: white; border: none; padding: 14px; border-radius: 14px; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.3); margin-top: 10px; }
+        .submit-btn:hover { background: linear-gradient(135deg, #16a34a, #15803d); }
+        .success-box { display: none; text-align: center; background: #f0fdf4; border: 2px solid #86efac; padding: 24px; border-radius: 18px; margin-top: 15px; }
+        .success-ticket { font-size: 22px; font-weight: bold; color: #15803d; margin: 10px 0; }
+        .success-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+        .btn-sub { flex: 1; min-width: 140px; padding: 12px; border-radius: 12px; font-weight: bold; text-decoration: none; cursor: pointer; border: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="top-nav">
+        <a href="index.html" class="back-btn">← หน้าหลัก</a>
+        <a onclick="checkTechnicianPassword()" class="back-btn" style="background: #dcfce7;">🔐 สำหรับทีมช่าง / QC</a>
+    </div>
+
+    <div class="form-card">
+        <div class="form-title">📋 แบบฟอร์มแจ้งซ่อมออนไลน์</div>
+        <form id="repairForm" onsubmit="submitRepairForm(event)">
+            <div class="form-group">
+                <label>โซน :</label>
+                <select id="zone" required>
+                    <option value="">-- กรุณาเลือกโซน --</option>
+                    <option value="00012(ครัวกลาง)">00012(ครัวกลาง)</option>
+                    <option value="00026(น้ำสลัด)">00026(น้ำสลัด)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ห้อง :</label>
+                <select id="room" onchange="checkOtherRoom(this)" required>
+                    <option value="">-- กรุณาเลือกห้อง --</option>
+                    <option value="ห้องผลิต">ห้องผลิต</option>
+                    <option value="ห้องบรรจุ">ห้องบรรจุ</option>
+                    <option value="ห้องแพ็ค">ห้องแพ็ค</option>
+                    <option value="other">อื่นๆ (โปรดระบุ)</option>
+                </select>
+            </div>
+            <div class="form-group" id="otherRoomGroup" style="display: none;">
+                <label>ระบุชื่อห้อง (อื่นๆ) :</label>
+                <input type="text" id="other_room" placeholder="ระบุชื่อห้อง">
+            </div>
+            <div class="form-group">
+                <label>ผู้แจ้งซ่อม :</label>
+                <input type="text" id="reporter" placeholder="ระบุชื่อ-นามสกุล" required>
+            </div>
+            <div class="form-group">
+                <label>เครื่องจักร / อุปกรณ์ :</label>
+                <input type="text" id="machine" placeholder="เช่น เครื่องซีล, สายพาน" required>
+            </div>
+            <div class="form-group">
+                <label>รายละเอียดการเสีย :</label>
+                <textarea id="details" rows="3" placeholder="ระบุอาการผิดปกติ" required></textarea>
+            </div>
+            <div class="form-group">
+                <label>📸 ถ่ายภาพอาการเสีย :</label>
+                <input type="file" id="repairImage" accept="image/*" onchange="previewRepairImage(this)">
+                <div id="repairImagePreview" class="preview-box"></div>
+            </div>
+            <button type="submit" class="submit-btn" id="submitBtn">⚙️ ส่งข้อมูลแจ้งซ่อม</button>
+        </form>
+
+        <div id="successBox" class="success-box">
+            <div style="font-size: 16px; font-weight: bold; color: #166534;">✅ บันทึกใบแจ้งซ่อมเรียบร้อยแล้ว</div>
+            <div class="success-ticket" id="createdTicketId">GFF-0000</div>
+            <div style="font-size: 13px; color: #475569;">ระบบได้แจ้งเตือนไปยังกลุ่ม LINE เรียบร้อยครับ</div>
+            <div class="success-actions">
+                <button type="button" class="btn-sub" style="background: #22c55e; color: white;" onclick="resetForNewTicket()">+ แจ้งซ่อมเพิ่ม</button>
+                <a href="index.html" class="btn-sub" style="background: #e2e8f0; color: #1e293b; display: inline-flex; align-items: center; justify-content: center;">🏠 กลับหน้าหลัก</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const gasWebAppUrl = "https://script.google.com/macros/s/AKfycbx-tOKJabbtssGnG3IiorYDOlHqBOv3Q8LhdUF_UmBn2JVcWVV99oM0DOBSh7EZEFNO/exec";
+
+        function checkOtherRoom(selectObj) {
+            const group = document.getElementById('otherRoomGroup');
+            const input = document.getElementById('other_room');
+            if (selectObj.value === 'other') {
+                group.style.display = 'block';
+                input.required = true;
+            } else {
+                group.style.display = 'none';
+                input.required = false;
+                input.value = '';
+            }
+        }
+
+        function checkTechnicianPassword() {
+            const pin = prompt("🔐 กรุณากรอกรหัสผ่านทีมช่าง / QC:");
+            if (pin === "GFF@2025") window.location.href = 'history.html';
+            else if (pin !== null) alert("❌ รหัสผ่านไม่ถูกต้อง");
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                if (!file) {
+                    resolve("");
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (evt) => resolve(String(evt.target.result || ""));
+                reader.onerror = () => reject(new Error("อ่านไฟล์รูปไม่สำเร็จ"));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function previewRepairImage(input) {
+            const box = document.getElementById('repairImagePreview');
+            box.innerHTML = '';
+            if (!input.files || !input.files[0]) return;
+            try {
+                const dataUrl = await readFileAsDataUrl(input.files[0]);
+                if (dataUrl) {
+                    const img = document.createElement('img');
+                    img.src = dataUrl;
+                    box.appendChild(img);
+                }
+            } catch (e) {}
+        }
+
+        async function submitRepairForm(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerText = "⏳ กำลังส่งข้อมูล...";
+
+            const zone = document.getElementById('zone').value;
+            let room = document.getElementById('room').value;
+            if (room === 'other') room = document.getElementById('other_room').value.trim();
+            const fullZone = zone + (room ? ` (${room})` : '');
+
+            let imageBase64 = "";
+            let imageMime = "image/jpeg";
+            try {
+                const fileInput = document.getElementById('repairImage');
+                if (fileInput && fileInput.files && fileInput.files[0]) {
+                    const chosenFile = fileInput.files[0];
+                    imageMime = chosenFile.type || "image/jpeg";
+                    imageBase64 = await readFileAsDataUrl(chosenFile);
+                }
+            } catch (err) {
+                alert("❌ ไม่สามารถอ่านไฟล์รูปภาพได้");
+                btn.disabled = false;
+                btn.innerText = "⚙️ ส่งข้อมูลแจ้งซ่อม";
+                return;
+            }
+
+            const payload = {
+                action: "saveJob",
+                zone: fullZone,
+                reporter: document.getElementById('reporter').value.trim(),
+                machine: document.getElementById('machine').value.trim(),
+                details: document.getElementById('details').value.trim(),
+                image: imageBase64,
+                imageMime
+            };
+
+            sendToCloud(payload);
+        }
+
+        function sendToCloud(payload) {
+            fetch(gasWebAppUrl, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "success") {
+                    document.getElementById('repairForm').style.display = 'none';
+                    document.getElementById('createdTicketId').innerText = data.ticketId || "สำเร็จ";
+                    document.getElementById('successBox').style.display = 'block';
+                } else {
+                    throw new Error(data.message || "ส่งข้อมูลไม่สำเร็จ");
+                }
+            })
+            .catch(() => {
+                alert("❌ เกิดข้อผิดพลาดในการเชื่อมต่อ");
+                const btn = document.getElementById('submitBtn');
+                btn.disabled = false;
+                btn.innerText = "⚙️ ส่งข้อมูลแจ้งซ่อม";
+            });
+        }
+
+        function resetForNewTicket() {
+            document.getElementById('repairForm').reset();
+            document.getElementById('repairImagePreview').innerHTML = '';
+            document.getElementById('otherRoomGroup').style.display = 'none';
+            document.getElementById('successBox').style.display = 'none';
+            document.getElementById('repairForm').style.display = 'block';
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = false;
+            btn.innerText = "⚙️ ส่งข้อมูลแจ้งซ่อม";
+        }
+    </script>
+</body>
+</html>

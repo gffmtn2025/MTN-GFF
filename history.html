@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ประวัติและจัดการงานซ่อม - Green Food Factory</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: linear-gradient(135deg, #f0fdf4 0%, #e2e8f0 100%); margin: 0; padding: 30px 20px; color: #1e293b; min-height: 100vh; display: flex; justify-content: center; }
+        .container { max-width: 920px; width: 100%; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 35px 30px; border-radius: 24px; box-shadow: 0 15px 35px rgba(15, 23, 42, 0.1); border: 2px solid #bbf7d0; height: fit-content; }
+        .header-badge { display: inline-block; background: #dcfce7; color: #15803d; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+        h1 { color: #166534; font-size: 26px; margin: 0 0 5px 0; }
+        .sub-desc { color: #64748b; font-size: 14px; margin-bottom: 20px; }
+        .status-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { flex: 1; min-width: 100px; padding: 10px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; border: 2px solid #cbd5e1; background: #ffffff; color: #64748b; cursor: pointer; text-align: center; transition: all 0.2s; }
+        .tab-btn.active-all { background: #1e293b; color: white; border-color: #1e293b; }
+        .tab-btn.active-pending { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .tab-btn.active-progress { background: #fef08a; color: #854d0e; border-color: #fde047; }
+        .tab-btn.active-waiting { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
+        .tab-btn.active-vendor { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
+        .tab-btn.active-qc { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+        .tab-btn.active-completed { background: #dcfce7; color: #166534; border-color: #86efac; }
+        .tab-btn.active-cancelled { background: #f1f5f9; color: #475569; border-color: #94a3b8; }
+        .tab-count { background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 10px; font-size: 11px; }
+        .filter-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 15px 20px; border-radius: 16px; margin-bottom: 25px; display: flex; gap: 15px; flex-wrap: wrap; }
+        .filter-group { flex: 1; min-width: 220px; }
+        .filter-group label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+        .filter-group input { width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; background: #fff; }
+        .ticket-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; margin-bottom: 15px; }
+        .ticket-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+        .ticket-id { font-size: 18px; font-weight: bold; color: #15803d; }
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; font-size: 14px; }
+        .info-row { color: #475569; }
+        .info-row span { font-weight: 600; color: #1e293b; }
+        .detail-box { margin-top: 10px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.55; }
+        .qc-box { margin-top: 8px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 12px; padding: 10px 14px; font-size: 13px; white-space: pre-line; }
+        .ticket-images-wrapper { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+        .img-section-title { font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+        .img-gallery { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+        .img-gallery img { width: 130px; height: 100px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: pointer; object-fit: cover; }
+        .tech-actions { margin-top: 15px; padding-top: 12px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-status { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; border: 1px solid transparent; text-decoration: none; display: inline-flex; align-items: center; }
+        .btn-progress { background: #fef08a; color: #854d0e; }
+        .btn-close-job { background: #16a34a; color: white; }
+        .btn-qc { background: #2563eb; color: white; }
+        .btn-print { background: #0284c7; color: white; }
+        .btn-cancel { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+        .btn-delete { background: #fee2e2; color: #dc2626; }
+        .btn-group { display: flex; gap: 12px; margin-top: 25px; flex-wrap: wrap; }
+        .btn { flex: 1; min-width: 140px; padding: 12px; border-radius: 12px; font-size: 15px; font-weight: bold; text-align: center; text-decoration: none; cursor: pointer; border: none; }
+        .btn-primary { background: #22c55e; color: white; }
+        .btn-secondary { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .empty-state { text-align: center; color: #94a3b8; padding: 30px 0; font-size: 15px; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); display: flex; align-items: center; justify-content: center; z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .form-modal-box { background: white; width: 95%; max-width: 560px; border-radius: 20px; padding: 25px; max-height: 90vh; overflow-y: auto; text-align: left; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        .form-modal-header { font-size: 18px; font-weight: bold; color: #166534; border-bottom: 2px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-form-group { margin-bottom: 15px; }
+        .modal-form-group label { display: block; font-size: 13px; font-weight: bold; color: #334155; margin-bottom: 5px; }
+        .modal-form-group input, .modal-form-group textarea, .modal-form-group select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; background: #f8fafc; }
+        .part-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+        .part-row input { flex: 3; }
+        .part-row input.qty { flex: 1; }
+        .btn-del-part { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .btn-add-part { background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: bold; margin-top: 5px; }
+        .qc-summary-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 15px; line-height: 1.55; }
+        .preview-multi { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+        .preview-multi img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { background: white !important; padding: 0 !important; margin: 0 !important; display: block !important; }
+            .container > *:not(#printArea), .status-tabs, .filter-box, .btn-group, .tech-actions, .header-badge, h1, .sub-desc, .modal-overlay, .container { display: none !important; }
+            .print-job-card { display: block !important; width: 100% !important; border: 2px solid #000 !important; padding: 20px !important; background: #fff !important; }
+        }
+        .print-job-card { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="header-badge">🥬 GREEN FOOD FACTORY</span>
+        <h1>📋 จัดการประวัติและสถานะการแจ้งซ่อม</h1>
+        <div class="sub-desc">หน้าต่างบริหารจัดการงานซ่อม บันทึกปิดงานของช่าง และ QC ตรวจรับอนุมัติ</div>
+
+        <div class="status-tabs">
+            <button class="tab-btn active-all" id="tabAll" onclick="selectStatusTab('ALL')">📋 ทั้งหมด <span class="tab-count" id="countAll">0</span></button>
+            <button class="tab-btn" id="tabPending" onclick="selectStatusTab('PENDING')">🔴 รอดำเนินการ <span class="tab-count" id="countPending">0</span></button>
+            <button class="tab-btn" id="tabProgress" onclick="selectStatusTab('PROGRESS')">🟡 กำลังซ่อม <span class="tab-count" id="countProgress">0</span></button>
+            <button class="tab-btn" id="tabWaiting" onclick="selectStatusTab('WAITING')">🟠 รออะไหล่ <span class="tab-count" id="countWaiting">0</span></button>
+            <button class="tab-btn" id="tabVendor" onclick="selectStatusTab('VENDOR')">🟣 ส่งซัพพลายเออร์ <span class="tab-count" id="countVendor">0</span></button>
+            <button class="tab-btn" id="tabQc" onclick="selectStatusTab('QC')">🔵 รอ QC ตรวจ <span class="tab-count" id="countQc">0</span></button>
+            <button class="tab-btn" id="tabCompleted" onclick="selectStatusTab('COMPLETED')">🟢 ซ่อมเสร็จ <span class="tab-count" id="countCompleted">0</span></button>
+            <button class="tab-btn" id="tabCancelled" onclick="selectStatusTab('CANCELLED')">❌ ยกเลิก <span class="tab-count" id="countCancelled">0</span></button>
+        </div>
+
+        <div class="filter-box">
+            <div class="filter-group">
+                <label for="searchKeyword">🔍 ค้นหา (เลขใบงาน, เครื่องจักร, ผู้แจ้ง, ช่าง):</label>
+                <input type="text" id="searchKeyword" placeholder="พิมพ์คำค้นหา..." onkeyup="filterTickets()">
+            </div>
+            <div class="filter-group">
+                <label for="searchDate">📅 กรองตามวันที่ (เช่น DD/MM/YYYY):</label>
+                <input type="text" id="searchDate" placeholder="เช่น 02/12/2569" onkeyup="filterTickets()" onchange="filterTickets()">
+            </div>
+        </div>
+
+        <div id="historyContainer">
+            <div style="text-align: center; color: #166534; padding: 30px; font-weight: bold;">⏳ กำลังโหลดข้อมูลจาก Google Sheets...</div>
+        </div>
+
+        <div class="btn-group">
+            <a href="repair.html" class="btn btn-primary">🔧 ไปหน้าแจ้งซ่อม</a>
+            <a href="dashboard.html" class="btn btn-secondary">📊 ดูแดชบอร์ดสถิติ</a>
+            <a href="index.html" class="btn btn-secondary">🏠 กลับหน้าหลัก</a>
+        </div>
+    </div>
+
+    <div id="printArea" class="print-job-card">
+        <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 15px;">
+            <h2 style="margin: 0; font-size: 22px; color: #166534;">GREEN FOOD FACTORY CO., LTD.</h2>
+            <div style="font-size: 14px; font-weight: bold; margin-top: 4px;">ใบรายงานปฏิบัติงานซ่อมบำรุงและตรวจรับ QC (Maintenance Job Card)</div>
+        </div>
+        <div id="printContentBody" style="font-size: 14px; line-height: 1.6;"></div>
+    </div>
+
+    <div class="modal-overlay" id="imageModal" onclick="this.classList.remove('active')">
+        <img id="modalImg" src="" style="max-width:90%; max-height:90vh; border-radius:12px; border:3px solid #fff;">
+    </div>
+
+    <div class="modal-overlay" id="closeJobModal">
+        <div class="form-modal-box">
+            <div class="form-modal-header">
+                <span>🛠️ บันทึกรายละเอียดการซ่อม (<span id="closeTicketIdTitle">GFF-0000</span>)</span>
+                <span style="cursor: pointer; font-size: 22px; color: #64748b;" onclick="closeCloseJobModal()">✖</span>
+            </div>
+            <form id="closeJobForm" onsubmit="saveCloseJobReport(event)">
+                <input type="hidden" id="closeTicketId">
+                <div class="modal-form-group">
+                    <label>👨‍🔧 ชื่อช่างผู้ซ่อมบำรุง:</label>
+                    <input type="text" id="techName" placeholder="ระบุชื่อช่างผู้ปฏิบัติงาน" required>
+                </div>
+                <div class="modal-form-group">
+                    <label>🔍 สาเหตุการเสียจริง (Root Cause):</label>
+                    <textarea id="rootCause" rows="2" placeholder="ระบุสาเหตุที่แท้จริง..." required></textarea>
+                </div>
+                <div class="modal-form-group">
+                    <label>📌 รายการอะไหล่ที่ใช้ / ต้องจัดซื้อ:</label>
+                    <div id="sparePartsContainer">
+                        <div class="part-row">
+                            <input type="text" placeholder="ชื่ออะไหล่" class="part-name">
+                            <input type="number" value="1" min="1" class="qty" style="width: 70px;">
+                            <button type="button" class="btn-del-part" onclick="this.parentElement.remove()">✕</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-add-part" onclick="addPartRow()">+ เพิ่มรายการ</button>
+                </div>
+                <div class="modal-form-group">
+                    <label>📌 เลือกขั้นตอนถัดไป:</label>
+                    <select id="closeStatus" required>
+                        <option value="🔵 รอ QC ตรวจรับ (Pending QC)">🔵 ซ่อมเสร็จแล้ว — ส่งให้ QC ตรวจรับเพื่อปิดใบงาน</option>
+                        <option value="🟠 รออะไหล่ / รอจัดซื้อ (Waiting Parts)">🟠 รออะไหล่ / รอจัดซื้อ (Waiting Parts)</option>
+                        <option value="🟣 ส่งซัพพลายเออร์ซ่อม (Outsourced / Vendor)">🟣 ส่งซัพพลายเออร์ซ่อม (Outsourced / Vendor)</option>
+                    </select>
+                </div>
+                <div class="modal-form-group">
+                    <label>📝 หมายเหตุเพิ่มเติม (ชื่อซัพพลายเออร์ / เลขใบส่งซ่อม / รายละเอียด):</label>
+                    <textarea id="remark" rows="2" placeholder="ระบุข้อมูลเพิ่มเติม..."></textarea>
+                </div>
+                <div class="modal-form-group" style="background: #f0fdf4; border: 1px dashed #22c55e; padding: 12px; border-radius: 12px;">
+                    <label style="color: #166534;">📸 แนบรูปหลังซ่อม / เอกสาร (เลือกได้หลายรูป):</label>
+                    <input type="file" id="afterRepairImage" accept="image/*" multiple onchange="previewAfterImages(this)">
+                    <div id="afterImagePreview" class="preview-multi"></div>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary" id="saveCloseBtn" style="flex: 2;">💾 บันทึก & ส่งแจ้งเตือน LINE</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeCloseJobModal()">ยกเลิก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="qcModal">
+        <div class="form-modal-box">
+            <div class="form-modal-header" style="color: #1d4ed8;">
+                <span>🔍 QC ตรวจรับและอนุมัติปิดใบงาน (<span id="qcTicketIdTitle">GFF-0000</span>)</span>
+                <span style="cursor: pointer; font-size: 22px; color: #64748b;" onclick="closeQcModal()">✖</span>
+            </div>
+            <div id="qcJobSummary" class="qc-summary-card"></div>
+            <form id="qcReviewForm" onsubmit="submitQcReview(event)">
+                <input type="hidden" id="qcTicketId">
+                <div class="modal-form-group">
+                    <label>👤 ชื่อผู้ตรวจ QC:</label>
+                    <input type="text" id="qcName" placeholder="ระบุชื่อเจ้าหน้าที่ QC" required>
+                </div>
+                <div class="modal-form-group">
+                    <label>📌 ผลการตรวจงาน:</label>
+                    <select id="qcDecision" required>
+                        <option value="approve">🟢 อนุมัติปิดใบงาน (งานซ่อมเรียบร้อยตามมาตรฐาน)</option>
+                        <option value="reject">🟡 ส่งกลับให้ช่างแก้ไข (ยังไม่ผ่านการตรวจรับ)</option>
+                    </select>
+                </div>
+                <div class="modal-form-group">
+                    <label>💬 ความคิดเห็น / สิ่งที่ต้องแก้ไขเพิ่มเติม:</label>
+                    <textarea id="qcNote" rows="2" placeholder="ระบุหมายเหตุ QC หรือจุดที่ต้องให้ช่างแก้..."></textarea>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn" id="saveQcBtn" style="flex: 2; background: #2563eb; color: white;">✔️ ยืนยันผลการตรวจ & แจ้ง LINE</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeQcModal()">ยกเลิก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const gasWebAppUrl = "https://script.google.com/macros/s/AKfycbx-tOKJabbtssGnG3IiorYDOlHqBOv3Q8LhdUF_UmBn2JVcWVV99oM0DOBSh7EZEFNO/exec";
+        const TECH_STORAGE_KEY = "gff_last_tech_name";
+        const QC_STORAGE_KEY = "gff_last_qc_name";
+
+        let tickets = [];
+        let currentTabFilter = 'ALL';
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function splitImageUrls(rawVal) {
+            if (!rawVal) return [];
+            return String(rawVal)
+                .split(/\|\||\n/)
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
+        function formatThaiDateTime(rawTimeStr) {
+            if (!rawTimeStr || rawTimeStr === '-') return '-';
+            const str = String(rawTimeStr).trim();
+            const match = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(.*))?$/);
+            if (match) {
+                const day = match[1].padStart(2, '0');
+                const month = match[2].padStart(2, '0');
+                let year = parseInt(match[3], 10);
+                if (year > 2800) year -= 543;
+                else if (year < 2400) year += 543;
+                const timePart = match[4] ? ` ${match[4]}` : '';
+                return `${day}/${month}/${year}${timePart}`;
+            }
+            return rawTimeStr;
+        }
+
+        function loadTickets() {
+            fetch(gasWebAppUrl + "?action=getTickets")
+                .then(res => res.json())
+                .then(data => {
+                    tickets = Array.isArray(data) ? data : [];
+                    updateTabCounts();
+                    checkUrlParamAndFilter();
+                })
+                .catch(() => {
+                    document.getElementById('historyContainer').innerHTML = `<div class="empty-state">❌ ไม่สามารถเชื่อมต่อกับ Google Sheets ได้</div>`;
+                });
+        }
+
+        window.addEventListener('DOMContentLoaded', loadTickets);
+
+        function checkUrlParamAndFilter() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const targetId = urlParams.get('id');
+            if (targetId) {
+                document.getElementById('searchKeyword').value = targetId;
+                urlParams.delete('id');
+                const newQuery = urlParams.toString();
+                window.history.replaceState({}, '', window.location.pathname + (newQuery ? '?' + newQuery : ''));
+            }
+            filterTickets();
+        }
+
+        function updateTabCounts() {
+            let pending = 0, progress = 0, waiting = 0, vendor = 0, qc = 0, completed = 0, cancelled = 0;
+            tickets.forEach(t => {
+                const st = (t.status || "").toLowerCase();
+                if (st.includes('ยกเลิก') || st.includes('cancelled')) cancelled++;
+                else if (st.includes('ซัพพลายเออร์') || st.includes('vendor') || st.includes('ส่งนอก')) vendor++;
+                else if (st.includes('รอ') && (st.includes('อะไหล่') || st.includes('จัดซื้อ'))) waiting++;
+                else if (st.includes('รอ qc') || st.includes('pending qc')) qc++;
+                else if (st.includes('กำลัง') || st.includes('progress')) progress++;
+                else if (st.includes('เสร็จ') || st.includes('completed')) completed++;
+                else pending++;
+            });
+            document.getElementById('countAll').innerText = tickets.length;
+            document.getElementById('countPending').innerText = pending;
+            document.getElementById('countProgress').innerText = progress;
+            document.getElementById('countWaiting').innerText = waiting;
+            document.getElementById('countVendor').innerText = vendor;
+            document.getElementById('countQc').innerText = qc;
+            document.getElementById('countCompleted').innerText = completed;
+            document.getElementById('countCancelled').innerText = cancelled;
+        }
+
+        function selectStatusTab(tabType) {
+            currentTabFilter = tabType;
+            ['All', 'Pending', 'Progress', 'Waiting', 'Vendor', 'Qc', 'Completed', 'Cancelled'].forEach(t => {
+                const btn = document.getElementById('tab' + t);
+                if (btn) btn.className = 'tab-btn';
+            });
+            const activeBtn = document.getElementById('tab' + tabType.charAt(0) + tabType.slice(1).toLowerCase());
+            if (activeBtn) activeBtn.className = 'tab-btn active-' + tabType.toLowerCase();
+            filterTickets();
+        }
+
+        function openImagePreview(src) {
+            document.getElementById('modalImg').src = src;
+            document.getElementById('imageModal').classList.add('active');
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (evt) => resolve(String(evt.target.result || ""));
+                reader.onerror = () => reject(new Error("อ่านไฟล์รูปไม่สำเร็จ"));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function previewAfterImages(input) {
+            const box = document.getElementById('afterImagePreview');
+            box.innerHTML = '';
+            if (!input.files || !input.files.length) return;
+            Array.from(input.files).forEach(file => {
+                readFileAsDataUrl(file).then(src => {
+                    if (src) {
+                        const img = document.createElement('img');
+                        img.src = src;
+                        box.appendChild(img);
+                    }
+                }).catch(() => {});
+            });
+        }
+
+        function renderTickets(dataToRender) {
+            const container = document.getElementById('historyContainer');
+            if (dataToRender.length === 0) {
+                container.innerHTML = `<div class="empty-state">📭 ไม่พบรายการใบงานตามเงื่อนไขที่ค้นหา</div>`;
+                return;
+            }
+
+            let html = '';
+            dataToRender.forEach(t => {
+                const stLower = (t.status || "").toLowerCase();
+                const isPendingQc = stLower.includes('รอ qc') || stLower.includes('pending qc');
+
+                const beforeUrls = splitImageUrls(t.image);
+                const afterUrls = splitImageUrls(t.afterImage);
+
+                const beforeHtml = beforeUrls.length
+                    ? `<div><div class="img-section-title">📷 รูปก่อนซ่อม (${beforeUrls.length}):</div><div class="img-gallery">${beforeUrls.map(u => `<img src="${escapeHtml(u)}" onclick="openImagePreview(this.src)">`).join('')}</div></div>`
+                    : '';
+
+                const afterHtml = afterUrls.length
+                    ? `<div><div class="img-section-title" style="color:#166534;">✨ รูปหลังซ่อม/หลักฐาน (${afterUrls.length}):</div><div class="img-gallery">${afterUrls.map(u => `<img src="${escapeHtml(u)}" onclick="openImagePreview(this.src)">`).join('')}</div></div>`
+                    : '';
+
+                const imagesWrapper = (beforeHtml || afterHtml)
+                    ? `<div class="ticket-images-wrapper">${beforeHtml}${afterHtml}</div>`
+                    : '';
+
+                const pdfBtn = t.pdfUrl && t.pdfUrl !== '-'
+                    ? `<a href="${escapeHtml(t.pdfUrl)}" target="_blank" class="btn-status btn-print">📥 PDF ใบงาน</a>`
+                    : '';
+
+                const qcBtn = isPendingQc
+                    ? `<button class="btn-status btn-qc" onclick="openQcModal('${escapeHtml(t.ticketId)}')">🔍 ตรวจรับ / อนุมัติ QC</button>`
+                    : '';
+
+                const hasRepairDetail = t.rootCause || t.spareParts || t.remark || (t.techName && t.techName !== '-');
+                const repairDetailHtml = hasRepairDetail
+                    ? `<div class="detail-box">
+                        <div><strong>👨‍🔧 ช่างผู้ซ่อม:</strong> ${escapeHtml(t.techName || '-')}</div>
+                        <div><strong>🔍 สาเหตุ:</strong> ${escapeHtml(t.rootCause || '-')}</div>
+                        <div><strong>🔧 อะไหล่:</strong> ${escapeHtml(t.spareParts || '-').replace(/\n/g, '<br>')}</div>
+                        <div><strong>📝 หมายเหตุช่าง:</strong> ${escapeHtml(t.remark || '-')}</div>
+                       </div>`
+                    : '';
+
+                const qcHtml = t.qcInfo
+                    ? `<div class="qc-box"><strong>📋 บันทึกตรวจรับ QC:</strong>\n${escapeHtml(t.qcInfo)}</div>`
+                    : '';
+
+                const formattedTime = formatThaiDateTime(t.time);
+
+                html += `
+                    <div class="ticket-item">
+                        <div class="ticket-header">
+                            <div class="ticket-id">📌 ${escapeHtml(t.ticketId)}</div>
+                            <div class="status-badge">${escapeHtml(t.status)}</div>
+                        </div>
+                        <div class="info-grid">
+                            <div class="info-row">⏱️ เวลา: <span>${escapeHtml(formattedTime)}</span></div>
+                            <div class="info-row">👤 ผู้แจ้ง: <span>${escapeHtml(t.reporter)}</span></div>
+                            <div class="info-row">📍 โซน: <span>${escapeHtml(t.zone)}</span></div>
+                            <div class="info-row">⚙️ เครื่องจักร: <span>${escapeHtml(t.machine)}</span></div>
+                        </div>
+                        <div style="margin-top: 8px; font-size: 14px;">📝 อาการ: ${escapeHtml(t.details)}</div>
+                        ${repairDetailHtml}
+                        ${qcHtml}
+                        ${imagesWrapper}
+                        <div class="tech-actions">
+                            <div class="action-btns">
+                                <button class="btn-status btn-progress" onclick="updateStatus('${escapeHtml(t.ticketId)}', '🟡 กำลังดำเนินการซ่อม (In Progress)')">🟡 รับซ่อม</button>
+                                <button class="btn-status btn-close-job" onclick="openCloseJobModal('${escapeHtml(t.ticketId)}')">🛠️ บันทึกซ่อม / ส่ง QC</button>
+                                ${qcBtn}
+                                ${pdfBtn}
+                                <button class="btn-status btn-print" onclick="printJobCard('${escapeHtml(t.ticketId)}')">🖨️ พิมพ์</button>
+                                <button class="btn-status btn-cancel" onclick="updateStatus('${escapeHtml(t.ticketId)}', '❌ ยกเลิกใบงาน (Cancelled)')">❌ ยกเลิก</button>
+                                <button class="btn-status btn-delete" onclick="deleteTicket('${escapeHtml(t.ticketId)}')">🗑️ ลบ</button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function filterTickets() {
+            const keyword = document.getElementById('searchKeyword').value.toLowerCase();
+            const dateQuery = document.getElementById('searchDate').value.trim();
+
+            const filtered = tickets.filter(t => {
+                const formattedTime = formatThaiDateTime(t.time);
+                const matchKeyword = !keyword || Object.values(t).some(val => String(val).toLowerCase().includes(keyword));
+                const matchDate = dateQuery === "" || String(formattedTime).includes(dateQuery) || String(t.time || '').includes(dateQuery);
+                const st = (t.status || "").toLowerCase();
+                let matchTab = true;
+
+                if (currentTabFilter === 'PENDING') {
+                    matchTab = !st.includes('กำลัง') && !st.includes('รออะไหล่') && !st.includes('ซัพพลายเออร์') && !st.includes('รอ qc') && !st.includes('pending qc') && !st.includes('เสร็จ') && !st.includes('ยกเลิก');
+                }
+                if (currentTabFilter === 'PROGRESS') matchTab = st.includes('กำลัง');
+                if (currentTabFilter === 'WAITING') matchTab = st.includes('รออะไหล่');
+                if (currentTabFilter === 'VENDOR') matchTab = st.includes('ซัพพลายเออร์') || st.includes('vendor') || st.includes('ส่งนอก');
+                if (currentTabFilter === 'QC') matchTab = st.includes('รอ qc') || st.includes('pending qc');
+                if (currentTabFilter === 'COMPLETED') matchTab = st.includes('เสร็จ');
+                if (currentTabFilter === 'CANCELLED') matchTab = st.includes('ยกเลิก');
+
+                return matchKeyword && matchDate && matchTab;
+            });
+            renderTickets(filtered);
+        }
+
+        function updateStatus(id, newSt) {
+            if (!confirm(`ต้องการเปลี่ยนสถานะเป็น "${newSt}" ใช่หรือไม่?`)) return;
+            fetch(`${gasWebAppUrl}?action=updateStatus&id=${encodeURIComponent(id)}&status=${encodeURIComponent(newSt)}`)
+                .then(() => loadTickets())
+                .catch(() => alert("เกิดข้อผิดพลาดในการอัปเดตสถานะ"));
+        }
+
+        function deleteTicket(id) {
+            if (!confirm(`⚠️ ต้องการลบใบงานเลขที่ ${id} นี้ออกจากระบบถาวรใช่หรือไม่?`)) return;
+            fetch(`${gasWebAppUrl}?action=deleteTicket&id=${encodeURIComponent(id)}`)
+                .then(() => loadTickets())
+                .catch(() => alert("เกิดข้อผิดพลาดในการลบข้อมูล"));
+        }
+
+        function printJobCard(id) {
+            const t = tickets.find(x => x.ticketId === id);
+            if (!t) return;
+            const formattedTime = formatThaiDateTime(t.time);
+            const contentHTML = `
+                <table style="width:100%; border-collapse: collapse; margin-bottom: 15px;">
+                    <tr><td style="padding: 6px; border: 1px solid #000;"><strong>🎫 เลขที่ใบงาน:</strong> ${escapeHtml(t.ticketId)}</td><td style="padding: 6px; border: 1px solid #000;"><strong>⏱️ เวลาแจ้ง:</strong> ${escapeHtml(formattedTime)}</td></tr>
+                    <tr><td style="padding: 6px; border: 1px solid #000;"><strong>👤 ผู้แจ้ง:</strong> ${escapeHtml(t.reporter)}</td><td style="padding: 6px; border: 1px solid #000;"><strong>📌 สถานะ:</strong> ${escapeHtml(t.status)}</td></tr>
+                    <tr><td colspan="2" style="padding: 6px; border: 1px solid #000;"><strong>📍 โซน:</strong> ${escapeHtml(t.zone)}</td></tr>
+                    <tr><td colspan="2" style="padding: 6px; border: 1px solid #000;"><strong>⚙️ เครื่องจักร:</strong> ${escapeHtml(t.machine)}</td></tr>
+                    <tr><td colspan="2" style="padding: 6px; border: 1px solid #000;"><strong>📝 อาการเสีย:</strong> ${escapeHtml(t.details)}</td></tr>
+                    <tr><td colspan="2" style="padding: 6px; border: 1px solid #000;"><strong>👨‍🔧 ช่างผู้ซ่อม:</strong> ${escapeHtml(t.techName || '-')}</td></tr>
+                    <tr><td colspan="2" style="padding: 6px; border: 1px solid #000;"><strong>🔍 สาเหตุจริง:</strong> ${escapeHtml(t.rootCause || '-')}</td></tr>
+                    <tr><td colspan="2" style="padding: 6px; border: 1px solid #000;"><strong>🔧 รายการอะไหล่:</strong> ${escapeHtml(t.spareParts || '-').replace(/\n/g, '<br>')}</td></tr>
+                    <tr><td colspan="2" style="padding: 6px; border: 1px solid #000;"><strong>📝 หมายเหตุช่าง:</strong> ${escapeHtml(t.remark || '-')}</td></tr>
+                    <tr><td colspan="2" style="padding: 6px; border: 1px solid #000;"><strong>📋 ตรวจรับ QC:</strong> ${escapeHtml(t.qcInfo || '-').replace(/\n/g, '<br>')}</td></tr>
+                </table>`;
+            document.getElementById('printContentBody').innerHTML = contentHTML;
+            window.print();
+        }
+
+        function addPartRow() {
+            const container = document.getElementById('sparePartsContainer');
+            const row = document.createElement('div');
+            row.className = 'part-row';
+            row.innerHTML = `
+                <input type="text" placeholder="ชื่ออะไหล่" class="part-name">
+                <input type="number" value="1" min="1" class="qty" style="width: 70px;">
+                <button type="button" class="btn-del-part" onclick="this.parentElement.remove()">✕</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function openCloseJobModal(id) {
+            const existing = tickets.find(x => x.ticketId === id) || {};
+            const savedTech = localStorage.getItem(TECH_STORAGE_KEY) || "";
+            document.getElementById('closeTicketIdTitle').innerText = id;
+            document.getElementById('closeTicketId').value = id;
+            document.getElementById('techName').value = (existing.techName && existing.techName !== '-') ? existing.techName : savedTech;
+            document.getElementById('rootCause').value = existing.rootCause || '';
+            document.getElementById('remark').value = existing.remark || '';
+            document.getElementById('afterRepairImage').value = '';
+            document.getElementById('afterImagePreview').innerHTML = '';
+            document.getElementById('sparePartsContainer').innerHTML = `
+                <div class="part-row">
+                    <input type="text" placeholder="ชื่ออะไหล่" class="part-name">
+                    <input type="number" value="1" min="1" class="qty" style="width: 70px;">
+                    <button type="button" class="btn-del-part" onclick="this.parentElement.remove()">✕</button>
+                </div>`;
+            document.getElementById('closeJobModal').classList.add('active');
+        }
+
+        function closeCloseJobModal() {
+            document.getElementById('closeJobModal').classList.remove('active');
+        }
+
+        async function saveCloseJobReport(e) {
+            e.preventDefault();
+            const btn = document.getElementById('saveCloseBtn');
+            btn.disabled = true;
+            btn.innerText = "⏳ กำลังบันทึก...";
+
+            const id = document.getElementById('closeTicketId').value;
+            const techName = document.getElementById('techName').value.trim();
+            const rootCause = document.getElementById('rootCause').value.trim();
+            const status = document.getElementById('closeStatus').value;
+            const remark = document.getElementById('remark').value.trim();
+            const imageInput = document.getElementById('afterRepairImage');
+
+            if (techName) localStorage.setItem(TECH_STORAGE_KEY, techName);
+
+            const partsList = [];
+            document.querySelectorAll('.part-row').forEach(row => {
+                const name = row.querySelector('.part-name').value.trim();
+                const qty = row.querySelector('.qty').value;
+                if (name) partsList.push(`- ${name} (จำนวน: ${qty})`);
+            });
+            const sparePartsStr = partsList.length > 0 ? partsList.join("\n") : "ไม่มีการใช้อะไหล่";
+
+            try {
+                let afterImagesArr = [];
+                if (imageInput.files && imageInput.files.length > 0) {
+                    afterImagesArr = await Promise.all(
+                        Array.from(imageInput.files).map(async f => ({
+                            data: await readFileAsDataUrl(f),
+                            mime: f.type || "image/jpeg"
+                        }))
+                    );
+                }
+
+                const res = await fetch(gasWebAppUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        action: "closeJob",
+                        ticketId: id,
+                        techName,
+                        rootCause,
+                        spareParts: sparePartsStr,
+                        status,
+                        remark,
+                        afterImages: afterImagesArr,
+                        afterImage: (afterImagesArr[0] && afterImagesArr[0].data) || ""
+                    })
+                });
+                const data = await res.json();
+                if (data.status !== "success") throw new Error(data.message || "บันทึกไม่สำเร็จ");
+
+                closeCloseJobModal();
+                loadTickets();
+                alert("✅ บันทึกข้อมูลและส่งแจ้งเตือน LINE เรียบร้อย!");
+            } catch (err) {
+                alert("❌ เกิดข้อผิดพลาดในการบันทึกข้อมูล");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "💾 บันทึก & ส่งแจ้งเตือน LINE";
+            }
+        }
+
+        function openQcModal(id) {
+            const t = tickets.find(x => x.ticketId === id);
+            if (!t) return;
+            document.getElementById('qcTicketIdTitle').innerText = id;
+            document.getElementById('qcTicketId').value = id;
+            document.getElementById('qcName').value = localStorage.getItem(QC_STORAGE_KEY) || "";
+            document.getElementById('qcDecision').value = "approve";
+            document.getElementById('qcNote').value = "";
+            document.getElementById('qcJobSummary').innerHTML = `
+                <div><strong>เครื่องจักร:</strong> ${escapeHtml(t.machine)} | <strong>โซน:</strong> ${escapeHtml(t.zone)}</div>
+                <div><strong>อาการเสีย:</strong> ${escapeHtml(t.details)}</div>
+                <div><strong>ช่างผู้ซ่อม:</strong> ${escapeHtml(t.techName || '-')}</div>
+                <div><strong>สาเหตุจริง:</strong> ${escapeHtml(t.rootCause || '-')}</div>
+                <div><strong>อะไหล่:</strong> ${escapeHtml(t.spareParts || '-').replace(/\n/g, ', ')}</div>
+                <div><strong>หมายเหตุช่าง:</strong> ${escapeHtml(t.remark || '-')}</div>
+            `;
+            document.getElementById('qcModal').classList.add('active');
+        }
+
+        function closeQcModal() {
+            document.getElementById('qcModal').classList.remove('active');
+        }
+
+        function submitQcReview(e) {
+            e.preventDefault();
+            const btn = document.getElementById('saveQcBtn');
+            btn.disabled = true;
+            btn.innerText = "⏳ กำลังบันทึก...";
+
+            const id = document.getElementById('qcTicketId').value;
+            const qcName = document.getElementById('qcName').value.trim();
+            const approved = document.getElementById('qcDecision').value === "approve";
+            const qcNote = document.getElementById('qcNote').value.trim();
+
+            if (qcName) localStorage.setItem(QC_STORAGE_KEY, qcName);
+
+            fetch(gasWebAppUrl, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                    action: "qcReview",
+                    ticketId: id,
+                    qcName,
+                    approved,
+                    qcNote
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status !== "success") throw new Error(data.message || "บันทึกไม่สำเร็จ");
+                closeQcModal();
+                loadTickets();
+                alert(approved ? "✅ อนุมัติปิดใบงานเรียบร้อยแล้ว!" : "↩️ ส่งกลับให้ช่างแก้ไขเรียบร้อยแล้ว!");
+            })
+            .catch(() => alert("❌ เกิดข้อผิดพลาดในการบันทึกผล QC"))
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerText = "✔️ ยืนยันผลการตรวจ & แจ้ง LINE";
+            });
+        }
+    </script>
+</body>
+</html>
